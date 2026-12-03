@@ -12,6 +12,10 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.logout.ServerLogoutSuccessHandler;
 import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
+import org.springframework.security.web.server.csrf.CsrfToken;
+import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
+import org.springframework.web.server.WebFilter;
+import reactor.core.publisher.Mono;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -34,11 +38,21 @@ public class SecurityConfig {
                 exceptions // 401, not a redirect
                     .authenticationEntryPoint(
                     new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
-        .csrf(csrf -> csrf.csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse()))
+        .csrf(csrf -> csrf
+            .csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse())
+            .csrfTokenRequestHandler(new ServerCsrfTokenRequestAttributeHandler()))
         .oauth2Login(Customizer.withDefaults()) // OIDC login
         .logout(
             logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler(clientRegistrations)))
         .build();
+  }
+
+  @Bean
+  WebFilter csrfCookieFilter() {
+    return (exchange, chain) -> {
+      Mono<CsrfToken> token = exchange.getAttribute(CsrfToken.class.getName());
+      return token == null ? chain.filter(exchange) : token.then(chain.filter(exchange));
+    };
   }
 
   // After logging out here, also end the session in Keycloak (RP-initiated logout)
