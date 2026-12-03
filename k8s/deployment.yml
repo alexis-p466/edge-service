@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: &id001
+      app: edge-service
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      containers:
+      - name: edge-service
+        image: edge-service
+        ports:
+        - containerPort: 9000
+        env:
+        - name: CATALOG_SERVICE_URL
+          value: http://catalog-service
+        - name: SPRING_DATA_REDIS_HOST
+          value: polar-redis
+        - name: BPL_JVM_THREAD_COUNT
+          value: '50'
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 100m
+            memory: 384Mi
+          limits:
+            memory: 768Mi
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 5
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 9000
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 9000
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 9000
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
