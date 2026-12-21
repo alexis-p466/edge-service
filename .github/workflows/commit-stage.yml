@@ -1,7 +1,7 @@
 name: Commit Stage
 on: push
 env:
-  IMAGE: ghcr.io/p466-atsliwak/edge-service
+  IMAGE: ghcr.io/alexis-p466/edge-service
 jobs:
   build:
     runs-on: ubuntu-24.04
